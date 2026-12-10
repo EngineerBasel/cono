@@ -1,0 +1,11 @@
+Project name [default: "MyProject"]:
+
+Project type:
+  1. Executable
+  2. Shared Library
+  3. Static Library
+Select [default: 1]:
+
+Compiler [default: "g++"]:
+Source directory [default: "src"]:
+Build directory [default: "build"]:

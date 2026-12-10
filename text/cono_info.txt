@@ -1,0 +1,20 @@
+Cono - Development Roadmap
+────────────────────────────────────────
+
+[01] Config Parser             ✅
+[02] Building Data             ✅
+[03] CLI                       ✅
+[04] Source Scanner            ✅
+[05] Builder                   ✅
+[06] Compiler Command          ✅
+[07] Compile                   ✅
+[08] Link                      ✅
+[09] Build Directory           ✅
+[10] Debug / Release           ✅
+[11] Incremental Build         ⏳
+[12] Dependencies              ⏳
+[13] Parallel Build            ✅
+[14] Hash / Cache              ⏳
+
+────────────────────────────────────────
+Status: Core Build System      ████████░░

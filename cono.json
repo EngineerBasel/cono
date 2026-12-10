@@ -1,0 +1,43 @@
+{
+    "project": {
+        "name": "cono",
+        "type": "executable"
+    },
+    "compiler": {
+        "program": "g++",
+        "standard": "c++17",
+        "flags": [
+            "-Wall",
+            "-Wextra"
+        ]
+    },
+    "sources": [
+        ".\\src\\builder.cpp",
+        ".\\src\\building_data.cpp",
+        ".\\src\\cli.cpp",
+        ".\\src\\commands.cpp",
+        ".\\src\\command_parser.cpp",
+        ".\\src\\config_parser.cpp",
+        ".\\src\\main.cpp",
+        ".\\src\\project_struct.cpp",
+        ".\\src\\source_sacner.cpp",
+        ".\\src\\utils.cpp"
+    ],
+    "include_dirs": [
+        ".\\include",
+        ".\\include\\cono",
+        "."
+    ],
+    "libraries": [],
+    "libraries_dirs": [],
+    "output": {
+        "directory": "build",
+        "name": "cono",
+        "type": "debug"
+    },
+    "build": {
+        "jobs": 12,
+        "hash": true
+    },
+    "exclude": []
+}

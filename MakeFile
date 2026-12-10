@@ -1,0 +1,10 @@
+CXX = g++
+CXXFLAGS = -std=c++17 -Iinclude
+
+SRC = src/*.cpp
+
+cono.exe:
+	$(CXX) $(CXXFLAGS) $(SRC) -o cono.exe
+
+clean:
+	del cono.exe

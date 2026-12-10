@@ -1,0 +1,7 @@
+cono init
+cono build
+cono clean
+cono rebuild
+cono update
+cono --help
+cono --version
