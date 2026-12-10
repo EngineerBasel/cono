@@ -1,43 +1,13 @@
 #include "cono/builder.hpp"
+#include "cono/build_filer.hpp"
 #include "utils.hpp"
+#include <algorithm>
 #include <cstdlib>
 #include <filesystem>
-#include <fstream>
 #include <iostream>
 #include <json.hpp>
 #include <mutex>
 #include <thread>
-
-static std::vector<std::filesystem::path>
-read_dependencies(const std::filesystem::path &dependency_file_path) {
-  std::ifstream dependency_file(dependency_file_path);
-  if (!dependency_file.is_open()) {
-    return {};
-  }
-  std::string line;
-  std::string temp;
-  while (std::getline(dependency_file, line)) {
-    temp += line;
-    if (!line.empty() && line.back() == '\\') {
-      temp.pop_back();
-      temp += " ";
-      continue;
-    }
-    break;
-  }
-  std::size_t start_position = temp.find(":");
-  if (start_position == std::string::npos) {
-    return {};
-  }
-  std::string dependencies = temp.substr(start_position + 1);
-  std::istringstream dependency_stream(dependencies);
-  std::vector<std::filesystem::path> dependancy_pathes;
-  std::string dependency;
-  while (dependency_stream >> dependency) {
-    dependancy_pathes.push_back(dependency);
-  }
-  return dependancy_pathes;
-}
 
 Builder::Builder(const Building_Data &building_data, Build_Mode build_mode)
     : building_data(building_data), build_mode(build_mode) {}
@@ -49,13 +19,13 @@ void Builder::set_build_mode(Build_Mode build_mode) {
   this->build_mode = build_mode;
 }
 
-void Builder::compile() {
+bool Builder::compile() {
   std::size_t next_source = 0;
   std::mutex mutex;
   std::mutex log_mutex;
-  const Sources &sources = building_data.get_sources();
   const Compiler &compiler = building_data.get_compiler();
   const Include_Dires &include_dirs = building_data.get_include_dirs();
+  Sources sources = building_data.get_sources();
   const Output &output = building_data.get_output();
   Build_Mode mode = build_mode;
   if (mode == Build_Mode::EMPTY) {
@@ -86,6 +56,15 @@ void Builder::compile() {
     break;
   case Build_Mode::EMPTY:
     break;
+  }
+  Build_Filter filter(building_data);
+  building_data = filter.parse();
+  const Sources &to_build_sources = building_data.get_sources();
+  if (to_build_sources.empty()) {
+    Print_Message message("Nothing to compile. All targets are up to date.",
+                          MessageType::INFO, false, Color::bright_cyan);
+    message.print();
+    return false;
   }
   object_directory /= "obj";
   dependency_directory /= "temp";
@@ -133,25 +112,30 @@ void Builder::compile() {
         object += ".o";
         std::filesystem::path dependency = dependency_directory / source.stem();
         dependency += ".d";
-        std::string final_command = command + " " + source.string() + " -o " +
-                                    object.string() + " -MMD -MF " +
-                                    dependency.string();
-        {
-          std::lock_guard<std::mutex> lock(log_mutex);
-          Print_Message message("[COMPILE] " + source.string(),
-                                MessageType::INFO, false, Color::cyan);
-          message.print();
-        }
-        if (std::system(final_command.c_str()) != 0) {
-          Print_Message message("Compilation Failed.\n Source file : " +
-                                    source.string(),
-                                MessageType::ERROR, true, Color::white);
-          message.print();
-        } else {
-          std::lock_guard<std::mutex> lock(log_mutex);
-          Print_Message message("[OK] " + source.string(), MessageType::SUCCESS,
-                                false, Color::bright_green);
-          message.print();
+        const auto location = std::find(
+            to_build_sources.begin(), to_build_sources.end(), source.string());
+        if (location != to_build_sources.end()) {
+          std::string final_command = command + " " + source.string() + " -o " +
+                                      object.string() + " -MMD -MF " +
+                                      dependency.string();
+          {
+            std::lock_guard<std::mutex> lock(log_mutex);
+            Print_Message message("[COMPILE] " + source.string(),
+                                  MessageType::INFO, false, Color::cyan);
+            message.print();
+          }
+          if (std::system(final_command.c_str()) != 0) {
+            Print_Message message("Compilation Failed.\n Source file : " +
+                                      source.string(),
+                                  MessageType::ERROR, true, Color::white);
+            message.print();
+          } else {
+            std::lock_guard<std::mutex> lock(log_mutex);
+            Print_Message message("[OK] " + source.string(),
+                                  MessageType::SUCCESS, false,
+                                  Color::bright_green);
+            message.print();
+          }
         }
         {
           std::lock_guard<std::mutex> lock(mutex);
@@ -160,8 +144,10 @@ void Builder::compile() {
       }
     });
   }
-  for (auto &worker : workers)
+  for (auto &worker : workers) {
     worker.join();
+  }
+  return true;
 }
 
 void Builder::link() {
@@ -244,6 +230,7 @@ void Builder::link() {
 }
 
 void Builder::build() {
-  this->compile();
-  this->link();
+  if (this->compile()) {
+    this->link();
+  }
 }

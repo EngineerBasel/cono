@@ -33,7 +33,6 @@ void Source_Scanner::get_include_dirs(
     return;
   }
   std::filesystem::path parent_path = include_path.parent_path();
-  int max_number = 2;
   do {
     std::string include_dir = parent_path.string();
     if (std::find(include_dirs.begin(), include_dirs.end(), include_dir) ==
@@ -41,7 +40,6 @@ void Source_Scanner::get_include_dirs(
       include_dirs.push_back(include_dir);
     }
     parent_path = parent_path.parent_path();
-    --max_number;
   } while (parent_path != std::filesystem::path("."));
 }
 

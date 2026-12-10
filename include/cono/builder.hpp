@@ -11,7 +11,7 @@ public:
   ~Builder() = default;
   void set_building_data(const Building_Data &building_data);
   void set_build_mode(Build_Mode build_mode);
-  void compile();
+  bool compile();
   void link();
   void build();
 
